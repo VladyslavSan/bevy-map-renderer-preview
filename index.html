@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>bevy-map-renderer: vector maps on Bevy, in the browser</title>
+  <meta name="description" content="A Bevy-native renderer for MapLibre styles and vector tiles, written in Rust: fills, lines, labels, and 3D buildings with shadows, sky and fog. Try it in the browser on WebGPU, or download it for Windows, macOS, Linux or Android.">
+  <link rel="canonical" href="https://vladyslavsan.github.io/bevy-map-renderer-preview/">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0d1219">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="bevy-map-renderer">
+  <meta property="og:title" content="bevy-map-renderer: vector maps on Bevy, in the browser">
+  <meta property="og:description" content="A Bevy-native renderer for MapLibre styles and vector tiles, written in Rust. Try it in the browser on WebGPU, or download it for Windows, macOS, Linux or Android.">
+  <meta property="og:url" content="https://vladyslavsan.github.io/bevy-map-renderer-preview/">
+  <meta property="og:image" content="https://vladyslavsan.github.io/bevy-map-renderer-preview/og.png?v=1">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="bevy-map-renderer: central Berlin tilted, with streets, rivers and labels, rendered from OpenFreeMap vector tiles">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="bevy-map-renderer: vector maps on Bevy, in the browser">
+  <meta name="twitter:description" content="A Bevy-native renderer for MapLibre styles and vector tiles, written in Rust. Try it in the browser on WebGPU.">
+  <meta name="twitter:image" content="https://vladyslavsan.github.io/bevy-map-renderer-preview/og.png?v=1">
+  <meta name="twitter:image:alt" content="bevy-map-renderer: central Berlin tilted, with streets, rivers and labels, rendered from OpenFreeMap vector tiles">
+
+  <meta name="tdm-reservation" content="1">
+  <meta name="tdm-policy" content="https://vladyslavsan.github.io/bevy-map-renderer-preview/NOTICE.md">
+
+  <style>
+    :root {
+      --bg: #f6f7f9; --surface: #ffffff; --text: #151a22; --muted: #4b5563; --line: #d8dde5;
+      --accent: #b45309; --accent-text: #ffffff;
+      --hero-bg: linear-gradient(160deg, #0d1219 0%, #1b2430 100%); --hero-text: #f2f4f7; --hero-muted: #c7cdd6;
+      --hero-accent: #fcd581;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0d1219; --surface: #151c26; --text: #e9edf2; --muted: #a9b3c1; --line: #283241;
+        --accent: #fcd581; --accent-text: #0d1219;
+      }
+    }
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 17px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+    a { color: var(--accent); }
+    a:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+    .wrap { max-width: 64rem; margin: 0 auto; padding: 0 1.25rem; }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: 1rem; top: 1rem; background: var(--surface); padding: .5rem 1rem; z-index: 1; }
+
+    header.hero { background: var(--hero-bg); color: var(--hero-text); }
+    .hero .wrap { display: grid; grid-template-columns: 1.1fr 1fr; gap: 2.5rem; align-items: center; padding-top: 4rem; padding-bottom: 4rem; }
+    .eyebrow { display: inline-block; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--hero-accent); font-weight: 600; margin: 0 0 .75rem; }
+    h1 { font-size: clamp(2.1rem, 5vw, 3.3rem); line-height: 1.1; margin: 0 0 1rem; letter-spacing: -.02em; overflow-wrap: anywhere; }
+    .pitch { font-size: 1.2rem; color: var(--hero-muted); margin: 0 0 2rem; max-width: 34rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: .9rem; margin-bottom: 1.25rem; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; min-height: 3.25rem; padding: 0 1.6rem;
+      border-radius: 10px; font-weight: 650; font-size: 1.05rem; text-decoration: none; border: 2px solid transparent;
+    }
+    .btn.primary { background: var(--hero-accent); color: #0d1219; }
+    .btn.primary:hover { background: #fde3a7; }
+    .btn.secondary { border-color: var(--hero-accent); color: #fff7e6; }
+    .btn.secondary:hover { background: rgba(252, 213, 129, .14); }
+    .hero .btn:focus-visible { outline-color: #ffffff; }
+    .hero .note { font-size: .92rem; color: var(--hero-muted); margin: 0; max-width: 34rem; }
+    .hero img { width: 100%; height: auto; border-radius: 14px; box-shadow: 0 20px 50px rgba(0, 0, 0, .45); display: block; }
+
+    main section { padding: 3rem 0 .5rem; }
+    h2 { font-size: 1.6rem; margin: 0 0 1.25rem; letter-spacing: -.01em; }
+    .features { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 1rem; }
+    .features li, .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.25rem; }
+    .features strong { display: block; margin-bottom: .25rem; }
+    .features span { color: var(--muted); font-size: .97rem; }
+    .card p { margin: 0; }
+    .card ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    .card li { margin: .3rem 0; }
+    .muted { color: var(--muted); }
+    code { font: .88em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+    footer { margin-top: 3.5rem; border-top: 1px solid var(--line); padding: 2rem 0 3rem; font-size: .93rem; color: var(--muted); }
+    footer p { margin: 0 0 .8rem; }
+    footer .attribution { color: var(--text); font-weight: 600; }
+
+    @media (max-width: 760px) {
+      .hero .wrap { grid-template-columns: 1fr; padding-top: 2.5rem; padding-bottom: 2.5rem; gap: 2rem; }
+      .actions .btn { flex: 1 1 100%; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="hero">
+    <div class="wrap">
+      <div>
+        <p class="eyebrow">Public preview</p>
+        <h1>bevy-map-renderer</h1>
+        <p class="pitch">A renderer for MapLibre-style vector maps, written in Rust on the Bevy engine. This preview runs it in your browser on WebGPU, and as an app for Windows, macOS, Linux and Android.</p>
+        <div class="actions">
+          <a class="btn primary" href="play/">Open the map</a>
+          <a class="btn secondary" href="https://github.com/VladyslavSan/bevy-map-renderer-preview/releases/latest">Download the app</a>
+        </div>
+        <p class="note">The browser build loads a large WebAssembly module first, then streams map tiles from OpenFreeMap.</p>
+      </div>
+      <img src="hero.png" width="960" height="504" alt="Central Berlin seen at a tilt: streets, the Spree and the Landwehrkanal, street and district labels, drawn by the renderer from OpenFreeMap vector tiles.">
+    </div>
+  </header>
+
+  <main id="main" class="wrap">
+    <section aria-labelledby="features">
+      <h2 id="features">What it does</h2>
+      <ul class="features">
+        <li><strong>MapLibre styles, vector tiles</strong><span>Reads MapLibre style JSON and Mapbox Vector Tiles: background, fill, line, symbol and fill-extrusion layers, with expressions and filters.</span></li>
+        <li><strong>3D buildings and shadows</strong><span>Fill-extrusion buildings, lit shading from the style's light, and sun shadows on the ground and on roofs.</span></li>
+        <li><strong>Labels and icons</strong><span>Text and icons at points and along lines, placed with collision detection as the camera moves.</span></li>
+        <li><strong>Sky and fog</strong><span>A sky above the map's horizon and distance fog, driven by the style's sky block.</span></li>
+        <li><strong>One renderer, five targets</strong><span>The same code runs on Windows, macOS, Linux, Android and in the browser, where tiles are prepared in web workers.</span></li>
+        <li><strong>Rust and Bevy</strong><span>Tile decoding and meshing are plain Rust with no engine dependency; drawing is a set of Bevy plugins on wgpu.</span></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="browsers">
+      <h2 id="browsers">Browser requirements</h2>
+      <div class="card">
+        <p>The browser build needs <strong>WebGPU</strong>. There is no WebGL fallback.</p>
+        <ul>
+          <li><strong>Recommended:</strong> a current Chrome or Edge on a desktop computer.</li>
+          <li>Safari and Firefox versions that turn WebGPU on may also work.</li>
+          <li>A browser without WebGPU shows a message instead of the map.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section aria-labelledby="download">
+      <h2 id="download">Download the app</h2>
+      <div class="card">
+        <p>The <a href="https://github.com/VladyslavSan/bevy-map-renderer-preview/releases/latest">latest release</a> has the app for each platform, with the licence and notices beside it.</p>
+        <ul>
+          <li><strong>Windows</strong> (x86_64), <strong>macOS</strong> (Apple silicon) and <strong>Linux</strong> (x86_64): unpack the archive and run <code>bmr-app</code>. Its <code>README.txt</code> lists the controls.</li>
+          <li><strong>Android</strong> (64-bit ARM, Android 8.0 and newer): an APK to install by hand.</li>
+          <li>Every build streams tiles, the style, fonts and icons from OpenFreeMap, so it needs the network. The desktop apps need a GPU with Vulkan, Metal or DirectX 12.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <div class="wrap">
+    <footer>
+      <p class="attribution">
+        <a href="https://openfreemap.org/">OpenFreeMap</a>
+        <a href="https://www.openmaptiles.org/">© OpenMapTiles</a>
+        Data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>
+      </p>
+      <p>The renderer is <strong>not open source</strong>, and its source code is private. The builds are licensed under the
+        <a href="https://github.com/VladyslavSan/bevy-map-renderer-preview/blob/main/LICENSE.md">PolyForm Noncommercial License 1.0.0</a>. Commercial use needs a separate commercial
+        licence. Text and data mining rights are reserved, and training a machine-learning model for a commercial
+        entity needs the commercial licence: see <a href="https://github.com/VladyslavSan/bevy-map-renderer-preview/blob/main/NOTICE.md">NOTICE.md</a>.
+        <a href="https://github.com/VladyslavSan/bevy-map-renderer-preview/blob/main/THIRD-PARTY-NOTICES.md">Third-party notices</a>.</p>
+      <p><strong>Commercial licensing:</strong> <a href="mailto:vladyslav.odobesku@gmail.com">vladyslav.odobesku@gmail.com</a></p>
+      <p>The map style is OpenFreeMap's Liberty style (<a href="https://github.com/hyperknot/openfreemap/blob/main/LICENSE.md">MIT</a>;
+        the Liberty design: BSD-3-Clause code, CC BY 4.0 design).</p>
+      <p><a href="https://github.com/VladyslavSan/bevy-map-renderer-preview">This site on GitHub</a><span id="version"></span></p>
+    </footer>
+  </div>
+
+  <script>
+    fetch("play/version.json")
+      .then((r) => r.ok ? r.json() : null).catch(() => null)
+      .then((v) => {
+        if (v && v.version) {
+          const published = typeof v.published === "string" && v.published ? ", published " + v.published.slice(0, 10) : "";
+          document.getElementById("version").textContent = " · Builds v" + v.version + published;
+        }
+      });
+  </script>
+</body>
+</html>

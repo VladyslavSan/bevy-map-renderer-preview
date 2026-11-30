@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="tdm-reservation" content="1">
+<meta name="tdm-policy" content="https://vladyslavsan.github.io/bevy-map-renderer-preview/NOTICE.md">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Bevy Map Renderer</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1219; }
+  /* The canvas fills the page and the app follows it (`fit_canvas_to_parent`). `touch-action:
+     none` hands every touch to the map instead of the browser's own pan and pinch-zoom. */
+  #bmr {
+    display: block; width: 100%; height: 100%; touch-action: none; outline: none;
+    position: relative; z-index: 1;
+  }
+  #notice {
+    position: fixed; inset: 0; display: none; z-index: 2; align-items: center; justify-content: center;
+    padding: 24px; box-sizing: border-box; color: #e8edf3; background: #0d1219;
+    font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center;
+  }
+  #notice div { max-width: 36em; }
+  #notice h1 { font-size: 20px; margin: 0 0 12px; }
+  #notice code { background: #1d2733; padding: 1px 5px; border-radius: 4px; }
+  /* Behind the canvas, which is transparent until the app presents its first frame: the text
+     shows until the map covers it, with no signal needed from the app. */
+  #loading {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #8a96a3;
+    z-index: 0;
+    font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+<canvas id="bmr" tabindex="0" oncontextmenu="return false"></canvas>
+<div id="loading">Loading the map…</div>
+<div id="notice" role="alert"><div><h1></h1><p></p></div></div>
+<script type="module">
+  // bmr draws with WebGPU and has no WebGL fallback (docs/web.md), so the page checks for an
+  // adapter *before* loading the module: without one the app could only fail inside the renderer
+  // and leave a blank canvas.
+  const notice = (title, body) => {
+    const box = document.getElementById("notice");
+    box.querySelector("h1").textContent = title;
+    box.querySelector("p").innerHTML = body;
+    box.style.display = "flex";
+  };
+
+  const loading = document.getElementById("loading");
+  let adapter = null;
+  if (navigator.gpu) {
+    try { adapter = await navigator.gpu.requestAdapter(); } catch (_) { adapter = null; }
+  }
+  if (!window.isSecureContext) {
+    // Browsers expose WebGPU only to secure pages, so over plain http from another machine the
+    // probe below would blame the browser for what is really the address.
+    loading.remove();
+    notice(
+      "This page needs https or localhost",
+      "Browsers offer WebGPU only to secure pages. Open it as <code>http://localhost</code> on " +
+        "the machine serving it, or serve it over https."
+    );
+  } else if (!adapter) {
+    loading.remove();
+    notice(
+      "This browser has no WebGPU",
+      navigator.gpu
+        ? "The browser supports WebGPU but offered no adapter, so the map cannot draw. WebGPU " +
+          "may be turned off, or this GPU or driver may be blocked."
+        : "The map draws with WebGPU, which this browser does not provide. Current Chrome, " +
+          "Edge, Safari and Firefox do; on older versions it may need turning on."
+    );
+  } else {
+    // A panic after start-up (a Rust panic ends in a wasm trap) surfaces as an uncaught error on
+    // the next frame callback, not as a rejection of the import below; say so rather than leave a
+    // frozen map.
+    const stopped = (error) => {
+      const text = String(error && (error.message || error));
+      if (!text.includes("Using exceptions for control flow")) {
+        loading.remove();
+        notice("The map stopped", "The app hit an error. The browser console has the details.");
+      }
+    };
+    window.addEventListener("error", (event) => stopped(event.error || event.message));
+    // The app leaves the browser its own keys (`prevent_default_event_handling: false`), so the
+    // page's zoom gestures are taken here: a trackpad pinch arrives as a Ctrl+wheel and Safari's
+    // as gesture events, and both would zoom the whole page instead of reaching the map. The
+    // wheel still reaches the app — only the browser's default action is cancelled.
+    const canvas = document.getElementById("bmr");
+    canvas.addEventListener("wheel", (event) => { if (event.ctrlKey) event.preventDefault(); },
+      { passive: false });
+    for (const type of ["gesturestart", "gesturechange", "gestureend"]) {
+      canvas.addEventListener(type, (event) => event.preventDefault());
+    }
+    window.addEventListener("unhandledrejection", (event) => stopped(event.reason));
+    try {
+      const bmr = await import("./bmr_web.js");
+      await bmr.default();
+      // The keyboard controls (`, L, + / -) reach the app only while the canvas has focus.
+      canvas.focus();
+    } catch (error) {
+      console.error(error);
+      stopped(error);
+    }
+  }
+</script>
+</body>
+</html>
