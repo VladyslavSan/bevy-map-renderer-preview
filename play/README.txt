@@ -1,5 +1,5 @@
-bmr-app v0.18.0 (web)
-Commit: cd7606cdf13b7e11e09a4a1b535cb57bf659aa15
+bmr-app v0.19.0 (web)
+Commit: 36ba85035204c73e108d4cf4878b33ae7e7163d6
 
 bmr-app is the sample application of bmr, a Bevy-native renderer for
 MapLibre-style vector maps. This is its browser build: it draws Berlin in a
